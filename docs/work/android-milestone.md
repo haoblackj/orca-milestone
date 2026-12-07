@@ -10,7 +10,7 @@ Milestone が出しているゴールとタスクの進捗を、Orca の Android
 - 要旨（Claude の要約）: Android の Orca アプリでもマイルストーンを表示してほしい。理由の提示なし。
 
 ## いまの方針
-Orca の Android アプリはプラグインを読み込まないため、Milestones パネルをそのまま出す道は無い。作り方を選ぶ前に、Android で見たい理由（どこで何を判断したいか）をリーダーに聞いている。
+保留中。Orca の Android アプリはプラグインを読み込まず、iPhone で見られる仕組みも Orca とは別のアプリ（agent-status-panel-ios）だと分かった。作り方の 3 案を示したところ、リーダーが保留にした。再開はリーダーの指示を待つ。
 
 ## 判明した事実
 - Orca の Android アプリは stablyai/orca の `mobile/` にある React Native（Expo）のアプリで、パッケージ名は `dev.orca.app`、最新の APK は `android-v0.0.73`（2026-12-01、Pre-release）。デスクトップの Orca とは WebSocket RPC（Orca Relay、LAN、Tailscale）でつながる。（根拠: stablyai/orca の `mobile/README.md`、`mobile/app.json`、https://orca.dev/docs/mobile ）
@@ -24,10 +24,14 @@ Orca の Android アプリはプラグインを読み込まないため、Milest
 - この WSL には Node 24.22.1、`~/.claude/sessions`、`~/.claude/tasks`、systemd のユーザーサービスがある。java、Android SDK、tailscale は無い。（根拠: 2026-12-07 に確認）
 
 ## 判断の経緯
-なし
+### 2026-12-07 採用: 作業を保留にする
+- 出どころ: 端末からの入力（会話 0f75a492、2026-12-07 11:48、発言 703dd10c）
+- 要旨（Claude の要約）: Orca の Android アプリにはそのまま出せず、iPhone の仕組みも別アプリだと聞いて、いったん保留にする。
+- 理由: 理由の提示なし。直前に示した事実は、どの案も Orca の Android アプリの中には出せないこと、案 1 と案 2 は常駐プロセスや外への公開が要ること。
+- 状態: 有効
 
 ## いまの作業
-リーダーの答え（端末からの入力（会話 0f75a492、2026-12-07 11:34、発言 886b4be9）。要旨（Claude の要約）: iPhone ではできると聞いた）を受け、iPhone で見られる仕組みを調べた。作り方の案を示し、リーダーの選択を待っている。
+なし（保留中）。直前の経緯: iPhone ではできると聞いた、というリーダーの入力（端末からの入力（会話 0f75a492、2026-12-07 11:34、発言 886b4be9））を受けて iPhone で見られる仕組みを調べ、作り方の 3 案を示した。
 
 ## 済んだこと
 - Orca の Android アプリとプラグインの対応状況を調べた（上の「判明した事実」）。
@@ -36,10 +40,10 @@ Orca の Android アプリはプラグインを読み込まないため、Milest
 - 作り方の選択、設計書、計画、実装、検証。
 
 ## 次に Claude がすること
-- リーダーの答えを受けて、作り方の案を比べて提示する。
+- なし。リーダーが再開を指示したら、「リーダーに決めてほしいこと」の作り方の選択から続ける。再開の時点で、Orca 本体のプラグインのモバイル対応（stablyai/orca の issue 16835）が進んでいないかを先に確かめる。
 
 ## リーダーに決めてほしいこと
-- 作り方の選択。Claude の案: agent-status-panel-android と agent-status-panel の daemon を WSL で動かす（iPhone と同じ形のウィジェットと通知。daemon を systemd のユーザーサービスで常駐させ、Firebase のプロジェクトと APK のビルドが要る）。ほかの案: Milestone のワーカーが進捗のページを返し Android のブラウザで開く（Firebase 不要、ウィジェットと通知なし）、上流のプラグイン対応を待つ。答えで何が変わるか: 作るリポジトリ（agent-status-panel の fork か、このリポジトリか）と、常駐プロセスと外部サービスの有無。
+- （保留中。再開するときに）作り方の選択。Claude の案: agent-status-panel-android と agent-status-panel の daemon を WSL で動かす（iPhone と同じ形のウィジェットと通知。daemon を systemd のユーザーサービスで常駐させ、Firebase のプロジェクトと APK のビルドが要る）。ほかの案: Milestone のワーカーが進捗のページを返し Android のブラウザで開く（Firebase 不要、ウィジェットと通知なし）、上流のプラグイン対応を待つ。答えで何が変わるか: 作るリポジトリ（agent-status-panel の fork か、このリポジトリか）と、常駐プロセスと外部サービスの有無。
 
 ## 参照
 - なし
