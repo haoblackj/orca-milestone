@@ -97,8 +97,8 @@ test('a Claude launch gets the task tools turned on, and an unknown agent passes
   const next = (event) => event
   const decided = hook({ agent: 'claude', command: 'claude', env: { KEPT: 'x' } }, next)
   assert.deepEqual(decided.env, { KEPT: 'x', CLAUDE_CODE_ENABLE_TODO_TOOLS: '1' })
-  assert.ok(decided.command.startsWith("claude --append-system-prompt 'The user follows"))
-  assert.ok(decided.command.includes('metadata: {"goal":'))
+  assert.ok(decided.command.startsWith("claude --append-system-prompt '"))
+  assert.ok(decided.command.includes('metadata.goal'))
 
   assert.equal(hook({ agent: 'gemini', command: 'gemini', env: {} }, () => assert.fail('passes')), undefined)
 })
@@ -108,7 +108,7 @@ test('an Agent Teams launch gets the same as a Claude launch, through orca claud
   const event = { agent: 'claude-agent-teams', command: 'orca claude-teams --dangerously-skip-permissions', env: {} }
   const { command, env } = hook(event, (decided) => decided)
   assert.deepEqual(env, { CLAUDE_CODE_ENABLE_TODO_TOOLS: '1' })
-  assert.ok(command.startsWith("orca claude-teams --append-system-prompt 'The user follows"))
+  assert.ok(command.startsWith("orca claude-teams --append-system-prompt '"))
   assert.ok(command.endsWith(' --dangerously-skip-permissions'))
   assert.equal(command.match(/'/g).length % 2, 0, 'the quotes balance')
 })
@@ -131,18 +131,46 @@ test('a Codex launch gets the progress tool, keeping the rest of its command lin
   assert.ok(command.includes(`-c 'mcp_servers.milestone.command="/Apps/Orca.app/MacOS/Orca"'`))
   assert.ok(command.includes(`-c 'mcp_servers.milestone.args=["/plugin/src/progress-server.mjs"]'`))
   assert.ok(command.includes(`-c 'mcp_servers.milestone.env={ELECTRON_RUN_AS_NODE="1"}'`))
-  assert.ok(command.includes(`-c 'developer_instructions="Whenever the work takes three or more tool calls, you must first call the update_progress tool`))
+  assert.ok(!command.includes('developer_instructions='))
   assert.equal(command.match(/'/g).length % 2, 0, 'the quotes balance')
 })
 
-test('both agents are told to end with the buttons, on one line of the command', () => {
+test('launches keep progress available without tool counts or automatic follow-up buttons', () => {
   const hook = createLaunchHook(paths)
-  for (const agent of ['claude', 'codex']) {
-    const { command } = hook({ agent, command: agent, env: {} }, (event) => event)
-    assert.ok(command.includes('whose info string is next'), agent)
+  for (const [agent, executable] of [['claude', 'claude'], ['claude-agent-teams', 'orca claude-teams'], ['codex', 'codex']]) {
+    const { command } = hook({ agent, command: executable, env: {} }, (event) => event)
+    assert.doesNotMatch(command, /tool calls|3 to 7|next piece|info string|buttons|code block/i, agent)
+    if (agent !== 'codex') {
+      assert.match(command, /long-running or parallel work/)
+      assert.match(command, /TaskCreate.*metadata\.goal.*TaskUpdate/)
+      assert.match(command, /progress updates in chat/)
+    }
     assert.ok(!command.includes('\n'), `${agent} is typed into a terminal, where a newline is Enter`)
     assert.equal(command.match(/'/g).length % 2, 0, 'the quotes balance')
   }
+})
+
+test('WSL keeps the progress hint and the chosen name, without forcing cards or adding Windows tools', () => {
+  configureHost({ permissionHook: false, codexProgress: false })
+  try {
+    const hook = createLaunchHook(paths)
+    for (const [agent, executable] of [['claude', 'claude'], ['claude-agent-teams', 'orca claude-teams']]) {
+      const { command } = hook({ agent, command: executable + ' --name 復旧確認', env: {} }, (event) => event)
+      assert.match(command, /long-running or parallel work.*metadata\.goal/)
+      assert.doesNotMatch(command, /--settings|tool calls|info string|buttons|code block/i)
+      assert.ok(command.endsWith('--name 復旧確認'))
+    }
+    assert.equal(hook({ agent: 'codex', command: 'codex', env: {} }, () => assert.fail('passes')), undefined)
+  } finally {
+    configureHost({})
+  }
+})
+
+test('explicit Codex instructions survive unchanged as the only developer override', () => {
+  const own = `-c 'developer_instructions="mine"'`
+  const command = withProgressTool('codex ' + own, paths)
+  assert.equal(command.match(/developer_instructions=/g).length, 1)
+  assert.ok(command.endsWith(own))
 })
 
 test('withProgressTool leaves other commands and paths it cannot quote alone', () => {

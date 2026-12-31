@@ -21,6 +21,8 @@ test('the server answers the MCP handshake and lists its tool', async () => {
   assert.equal(handleMessage({ method: 'notifications/initialized' }, ctx), null)
   const { tools } = handleMessage({ id: 2, method: 'tools/list' }, ctx).result
   assert.deepEqual(tools.map((tool) => tool.name), [TOOL_NAME])
+  assert.match(tools[0].description, /long-running or parallel work/)
+  assert.doesNotMatch(tools[0].description, /more than two|three or more|tool calls/i)
   assert.equal(handleMessage({ id: 3, method: 'nope' }, ctx).error.code, -32601)
 })
 
@@ -44,6 +46,17 @@ test('a recorded plan is read back as a list while its session runs', async () =
       ]
     }
   ])
+})
+
+test('parallel steps show together and the next update can drop cancelled work', async () => {
+  const ctx = await context()
+  const read = async () => (await readCodexProgress(ctx.dir, { running: () => true }))[0].tasks
+  const tasks = ['資料照合', '表示確認'].map((subject) => ({ subject, status: 'in_progress' }))
+  assert.equal(handleMessage(call({ goal: '受入確認', tasks }), ctx).result.isError, false)
+  assert.deepEqual((await read()).map((task) => task.status), ['in_progress', 'in_progress'])
+  const finished = { subject: tasks[0].subject, status: 'completed' }
+  assert.equal(handleMessage(call({ goal: '受入確認', tasks: [finished] }), ctx).result.isError, false)
+  assert.deepEqual(await read(), [{ id: '1', ...finished }])
 })
 
 test('a list of an ended session goes away with its file, and a broken file is skipped', async () => {

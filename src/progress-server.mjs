@@ -1,6 +1,5 @@
-// A small MCP server that gives Codex a tool to record its plan. Codex offers no task list of its
-// own, so this file is what the panel reads. Codex starts one per session as a child process, so
-// the parent is the session: its id names the file and tells the worker when the session ended.
+// Codex reports progress to the sidebar through this MCP tool. Each session starts a child
+// process whose parent id names the progress file and lets the worker detect session end.
 // It speaks newline-delimited JSON-RPC over stdio and needs no dependencies.
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -21,7 +20,7 @@ export function progressDir(home = homedir()) {
 const TOOL = {
   name: TOOL_NAME,
   description:
-    'Shows the user your plan and progress in the Orca sidebar. For any work of more than two steps, call it before you start with every step, then again each time a step starts or finishes, always sending the whole list. Keep exactly one step in_progress. Write the goal and steps in the language the user writes in.',
+    'For long-running or parallel work, show progress in the Orca sidebar. Send the goal and full list of steps in the language of the user at the start and when progress changes. Mark finished steps completed and omit cancelled steps.',
   inputSchema: {
     type: 'object',
     properties: {
